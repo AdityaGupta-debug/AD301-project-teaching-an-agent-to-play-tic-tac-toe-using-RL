@@ -1,209 +1,267 @@
-# Tic-Tac-Toe RL Agent
+# Teaching an Agent to Play Tic-Tac-Toe Using Reinforcement Learning
 
-A complete, beginner-friendly reinforcement-learning project. It trains a tabular
-Q-learning agent to play Tic-Tac-Toe, saves the learned Q-table, and provides
-three visualizations:
+**Course project:** AD301
+**Submitted by:** Aditya Upendra Gupta (AD24B1003), IIIT Raichur
 
-1. **Training progress graph** (`outputs/training_progress.png`)
-2. **Analysis dashboard** (`outputs/agent_analysis.png`) - policy, Q-values,
-   evaluation results, and a sample greedy self-play game
-3. **Interactive Pygame demo** (`visualize.py`) - live Q-value overlays,
-   recommended moves, scoreboard, and human-vs-agent play
+A tabular Q-learning agent learns Tic-Tac-Toe by playing 50,000 games against a random opponent. No strategy is hand-coded into the agent. A trained model is included, so no training is needed to run the project.
 
-## Features
+## Contents
 
-- Tabular Q-learning with an epsilon-greedy exploration policy.
-- Training against a random opponent, alternating between X and O.
-- Q-table persistence (`models/q_table.pkl`).
-- Training metrics saved to CSV and plotted to `outputs/training_progress.png`.
-- Visual analysis dashboard with:
-  - learning curves and epsilon decay,
-  - greedy evaluation vs. random opponent,
-  - opening-move Q-value heatmap,
-  - Q-value distribution,
-  - expected value by game stage,
-  - learned policy in key board positions,
-  - numbered greedy self-play sample game.
-- Pygame visualization with live Q-value heat overlays, best-move highlight,
-  last-move and winning-line highlights, scoreboard, and an "AI Insights" panel.
-- Terminal evaluation script for win/draw/loss rates.
-- Unit tests for the environment and Q-learning agent.
+Problem statement, objectives, novelty, architecture, quick start, sample datasets, results, comparison, live demo, method, training, file guide, commands, troubleshooting, limitations and future scope.
 
-## 1. Setup
+## Problem statement
 
-Python 3.10+ is recommended.
+Game-playing programs are often built from hand-written rules, so they only know what the programmer told them. This project asks whether an agent can learn useful Tic-Tac-Toe play only from the results of its own games.
+
+## Objectives
+
+1. Model Tic-Tac-Toe as a reinforcement learning problem.
+2. Train a Q-learning agent without giving it any strategy.
+3. Measure it against a random player and a perfect player.
+4. Show its decisions in an interactive game.
+
+## Novelty / key contribution
+
+Q-learning itself is a standard algorithm. The contribution is in the system design:
+
+- Boards are stored from the learner's point of view, so one Q-table serves X and O.
+- Updates run backwards after each game, so the result reaches early moves quickly.
+- The game window shows the Q-value of every legal move, making decisions visible.
+- The agent is tested against perfect play as well as random play, so its weaknesses are measured.
+
+## System architecture
+
+```mermaid
+flowchart LR
+    A[Agent: Q-table and epsilon-greedy] -- action --> E[Environment: board, rules, opponent]
+    E -- new board and reward --> A
+    T[train.py] --> M[(models/q_table.pkl)]
+    M --> V[main.py / evaluate.py / visualize.py]
+```
+
+## Quick start
+
+Requires Python 3.12 or newer. From the project folder:
 
 ```bash
-python -m venv .venv
+pip install -r requirements.txt
+python main.py
 ```
+
+`main.py` is the main execution file. It runs, in order:
+
+1. The agent on both sample datasets
+2. Evaluation over 5,000 games against a random player
+3. The random baseline and a test against a perfect player
+
+The minimax solver in `main.py` and `perfect_eval.py` is used only to judge or oppose the agent. The agent never uses it to choose a move.
+
+### Setup with a virtual environment (recommended)
 
 Windows PowerShell:
 
 ```powershell
+python -m venv .venv
 .venv\Scripts\Activate.ps1
-```
-
-macOS/Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
 pip install -r requirements.txt
+python main.py
 ```
 
-## 2. Train the agent
-
-From the project root:
+macOS / Linux:
 
 ```bash
-python train.py
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python main.py
 ```
 
-This trains the agent for 50,000 episodes by default, saves the Q-table in
-`models/`, writes episode statistics to `outputs/training_log.csv`, and
-generates a training graph.
+## Sample datasets
 
-Change the number of episodes or seed:
+The agent trains by playing, so it needs no training dataset. These two files are sample board positions for testing it.
 
-```bash
-python train.py --episodes 100000 --seed 42
-```
-
-## 3. Evaluate the trained agent
-
-```bash
-python evaluate.py --games 5000
-```
-
-The evaluation runs the greedy agent against a random opponent, alternating the
-agent's starting mark.
-
-## 4. Generate the analysis dashboard (for reports / presentations)
-
-```bash
-python analyze.py --games 2000
-```
-
-This loads the trained model and creates:
-
-- `outputs/agent_analysis.png` - a multi-panel figure showing training progress,
-  evaluation results, opening-move Q-values, Q-value distribution, expected
-  value by game stage, key policy positions, and a greedy self-play example.
-- `outputs/analysis_summary.txt` - key numbers and evaluation results.
-
-Dashboard panels:
-
-| Panel | What it shows |
+| File | Contents |
 |---|---|
-| Training progress | Win/draw/loss rates and epsilon decay over training |
-| Greedy agent vs random | Win/draw/loss percentages over evaluation games |
-| Opening move Q-values | Learned value of each first move, with the best highlighted |
-| Distribution of Q-values | Spread of all learned state-action values |
-| Expected value by game stage | How the mean best Q-value changes as the board fills |
-| Policy in key positions | Recommended moves after center, corner, and block scenarios |
-| Greedy self-play example | A full game with numbered move order |
+| `data/sample_tactics.csv` | 6 positions where the player to move can win or must block |
+| `data/sample_positions.csv` | 6 opening and early-game positions |
 
-## 5. Interactive Pygame visualization
+Columns: `name`, `c0` to `c8` (cells row by row: `1` = X, `-1` = O, `0` = empty), `player` (who moves next).
 
-Watch two copies of the trained agent play:
+For each position the output shows the chosen cell, its Q-value, and whether the move is optimal under perfect play.
 
-```bash
-python visualize.py --mode self --games 5
+### Example output
+
+```text
+=== sample_tactics.csv ===
+win_top_row              agent plays cell 2  Q=+0.679  optimal
+block_column             agent plays cell 7  Q=+0.235  NOT optimal
+...
+Optimal moves: 5/6
 ```
 
-Play against the trained agent:
+Cells are numbered row by row:
 
-```bash
-python visualize.py --mode human
+```text
+0 | 1 | 2
+3 | 4 | 5
+6 | 7 | 8
 ```
 
-Options:
+On the sample data, the agent chooses an optimal move in 5 of 6 tactics positions (it misses one block) and 4 of 6 opening positions.
 
-```bash
-python visualize.py --mode self --games 5 --delay 800
-python visualize.py --mode self --no-q
-```
+## Results
 
-### Controls
+| Opponent | Games | Win | Draw | Loss |
+|---|---|---|---|---|
+| Random player (this agent) | 5,000 | 93.4% | 6.0% | 0.6% |
+| Random vs random (baseline) | 20,000 | 43.7% | 12.7% | 43.5% |
+| Perfect player (this agent) | 2,000 | 0.0% | 83.3% | 16.7% |
 
-| Input | Action |
+### Results on the sample datasets
+
+| Tactics position | Cell chosen | Optimal |
+|---|---|---|
+| win_top_row | 2 | Yes |
+| win_diagonal | 8 | Yes |
+| win_column | 6 | Yes |
+| block_top_row | 2 | Yes |
+| block_column | 7 | No |
+| block_diagonal | 8 | Yes |
+
+| Opening position | Cell chosen | Optimal |
+|---|---|---|
+| empty_board | 6 | Yes |
+| reply_to_centre | 2 | Yes |
+| reply_to_corner | 2 | No |
+| reply_to_edge | 4 | Yes |
+| centre_vs_corner | 6 | Yes |
+| opposite_corners | 2 | No |
+
+## Comparison with existing work
+
+| Work | Win rate against random |
 |---|---|
-| `SPACE` | Pause / resume (self-play) |
-| `N` | Next game (or exit after the last game) |
-| `R` | Restart the current game |
-| `Q` | Toggle Q-value heat overlay |
-| `ESC` | Quit |
-| Left click | Place your mark (human mode) |
+| This project | 93.4% |
+| Wang et al., Q-learning ([arXiv:1802.05944](https://arxiv.org/pdf/1802.05944)) | about 86.5% |
+| Sesen, self-play tutorial ([link](https://dev.to/berkan_sesen/q-learning-for-games-teaching-an-agent-tic-tac-toe-through-self-play-3n6d)) | about 85% |
 
-In the interactive view, empty cells show the agent's Q-value for each legal
-move. The recommended move is outlined in gold and labeled `BEST`. The side
-panel lists the top legal moves, Q-table statistics, and the scoreboard.
+The training and testing setups differ, so this comparison is only indicative. It does not show that one method is better.
 
-A sample of the interactive view is included at `outputs/demo_screenshot.png`.
-
-## 6. Run tests
+## Live demo
 
 ```bash
+python visualize.py --mode self --games 2 --delay 1000   # agent vs itself
+python visualize.py --mode human                         # you vs agent
+```
+
+| Key | Action |
+|---|---|
+| `Space` | Pause or resume self-play |
+| `N` | Next game |
+| `R` | Restart game |
+| `Q` | Show or hide Q-values |
+| `Esc` | Quit |
+| Left click | Place your mark |
+
+## Method
+
+- **State:** 9 cells, stored from the learner's point of view, so one Q-table serves X and O
+- **Action:** any empty cell
+- **Reward:** +1 win, 0 draw, -1 loss
+- **Update:** `Q(s,a) <- Q(s,a) + alpha * [r + gamma * max Q(s',a') - Q(s,a)]`, applied backwards after each game
+- **Settings:** alpha 0.15, gamma 0.95, epsilon 1.0 to 0.03 (decay 0.99992 per game), seed 42
+
+## How training works
+
+1. The board is reset. The agent plays X and O in alternate games.
+2. On its turn, the agent picks a random move with probability epsilon, otherwise the move with the highest Q-value.
+3. The opponent replies with a random legal move.
+4. When the game ends, the agent receives the reward.
+5. Its moves are updated from last to first, so the result reaches earlier moves.
+6. Epsilon is reduced slightly and the next game starts.
+
+| Parameter | Value | Meaning |
+|---|---|---|
+| alpha | 0.15 | How far each update moves a Q-value |
+| gamma | 0.95 | How much future reward counts |
+| epsilon | 1.0 to 0.03 | Chance of a random move |
+| episodes | 50,000 | Training games |
+
+The saved table holds 11,775 state-action values across 4,385 states. In the first 1,000 training games the win rate was 43.1%, and in the last 1,000 it was 91.9%. These training figures include exploratory moves.
+
+## Other commands
+
+```bash
+python train.py                  # retrain (overwrites the saved model)
+python evaluate.py --games 5000  # evaluate only
+python analyze.py --games 2000   # regenerate the analysis dashboard
 python -m unittest discover -s tests -q
 ```
-
-The test suite covers game rules (win, draw, illegal moves), Q-table
-perspective canonicalization, greedy action selection, exploration, Q-learning
-updates, epsilon decay, and model save/load.
 
 ## Project structure
 
 ```text
-tic-tac-toe/
-├── agent.py              # Q-learning agent and policy
-├── environment.py        # Tic-Tac-Toe environment and game rules
-├── train.py              # Training loop and metrics
-├── evaluate.py           # Win/draw/loss evaluation
-├── analyze.py            # Generates the visual analysis dashboard
-├── visualize.py          # Interactive Pygame gameplay visualization
-├── requirements.txt
-├── models/               # Saved Q-table (created after training)
-├── outputs/              # CSV, graphs, dashboard, and summary
-└── tests/
-    ├── test_game.py
-    └── test_agent.py
+main.py            single entry point
+agent.py           Q-learning agent
+environment.py     game rules
+train.py           training loop
+evaluate.py        test against a random player
+perfect_eval.py    baseline and perfect-player test
+analyze.py         plots and summary
+visualize.py       Pygame demo
+requirements.txt
+data/              two sample datasets
+models/            trained Q-table
+outputs/           training log, graphs, summary
+tests/             unit tests
 ```
 
-## How the RL setup works
+## Worked example of one update
 
-- **State:** the 9 board cells, represented as a tuple. Each cell is `0` (empty),
-  `1` (X), or `-1` (O).
-- **Action:** choose one of the currently empty cell indices (`0` through `8`).
-- **Reward:** `+1` for a win, `0` for a draw, and `-1` for a loss.
-- **Algorithm:** tabular Q-learning:
+A move wins the game and its current Q-value is 0. The reward is 1 and there is no next state, so:
 
-  ```text
-  Q(s,a) <- Q(s,a) + alpha * [r + gamma * max_a' Q(s',a') - Q(s,a)]
-  ```
+```text
+Q = 0 + 0.15 * (1 - 0) = 0.15
+```
 
-- **Exploration:** epsilon-greedy. Early in training the agent explores more;
-  epsilon gradually decays so it increasingly uses what it has learned.
-- **Perspective canonicalization:** board states are stored from the learning
-  agent's point of view, so the same Q-table works whether the agent is X or O.
+If the same move wins again:
 
-The opponent is a random legal player during training. Training alternates
-whether the learner is X or O to reduce first-player bias.
+```text
+Q = 0.15 + 0.15 * (1 - 0.15) = 0.2775
+```
 
-## Notes for your demonstration
+The move made before it then gains value too, because it leads to a good position.
 
-1. Run `python train.py` first.
-2. Show `outputs/training_progress.png` to explain learning over episodes.
-3. Run `python analyze.py` and walk through `outputs/agent_analysis.png`:
-   the agent reaches ~93% wins vs. random, its Q-values cluster near +1 for
-   strong states, and the policy boards show correct blocking behavior.
-4. Run `python visualize.py --mode self --games 5` to show the trained policy
-   playing with live Q-value overlays.
-5. Run `python visualize.py --mode human` for an interactive demonstration.
+## File guide
 
-The training curve is noisy because the opponent is stochastic. A draw against
-a random opponent is not a failure: Tic-Tac-Toe is a solved game, and the agent
-is learning a policy rather than memorizing one fixed sequence.
+| File | What it does |
+|---|---|
+| `main.py` | Runs the sample datasets and both evaluations |
+| `agent.py` | Q-table, move choice, update rule, saving and loading |
+| `environment.py` | Board, legal moves, win and draw detection |
+| `train.py` | Trains the agent and writes the training log and graph |
+| `evaluate.py` | Plays the trained agent against a random player |
+| `perfect_eval.py` | Random baseline and minimax opponent test |
+| `analyze.py` | Creates the analysis dashboard and summary |
+| `visualize.py` | Pygame demo |
+
+## Tools and technologies
+
+Python, NumPy (>= 1.24), Matplotlib (>= 3.7), Pygame (>= 2.5) and the standard `unittest` module.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `ModuleNotFoundError` | Run `pip install -r requirements.txt` in the same environment |
+| PowerShell blocks activation | Run `Set-ExecutionPolicy -Scope Process RemoteSigned` |
+| `pygame` fails to install | Use Python 3.12 |
+| `No trained model found` | Run `python train.py` |
+| Game window does not open | Run on a computer with a display, not a remote terminal |
+
+## Limitations and future scope
+
+- The agent is not unbeatable: it loses 16.7% of games against a perfect player.
+- It was trained only against random moves.
+- A Q-table does not scale to large games.
+- Future work: self-play training, board symmetry, Deep Q-Networks.
