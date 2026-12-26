@@ -1,0 +1,5 @@
+# agent plays itself, slowed down so you can explain
+python visualize.py --mode self --games 3 --delay 1500
+
+# you play against the agent
+python visualize.py --mode human
