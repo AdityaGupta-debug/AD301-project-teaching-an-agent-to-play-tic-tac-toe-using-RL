@@ -1,0 +1,11 @@
+Tic-Tac-Toe Q-Learning Agent - Analysis Summary
+==================================================
+State-action entries : 11775
+Distinct states      : 4385
+Alpha / Gamma        : 0.15 / 0.95
+Epsilon              : 0.0300
+
+Evaluation vs random opponent (2000 games):
+  Win  :  1872 (93.6%)
+  Draw :   118 (5.9%)
+  Loss :    10 (0.5%)
